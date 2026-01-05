@@ -1,41 +1,61 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Live ISS Tracker</title>
+    <title>Live ISS Tracker (Secure)</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
-        #issMap { height: 400px; width: 100%; border-radius: 10px; }
-        body { font-family: sans-serif; text-align: center; padding: 20px; background: #f4f4f9; }
+        #issMap { height: 450px; width: 100%; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; padding: 20px; background: #eceff4; color: #2e3440; }
+        .data-box { background: white; padding: 15px; border-radius: 8px; display: inline-block; margin-bottom: 20px; }
     </style>
 </head>
 <body>
-    <h1>Where is the ISS right now?</h1>
-    <p>Latitude: <span id="lat">0</span>° | Longitude: <span id="lon">0</span>°</p>
+    <h1>ISS Real-Time Location</h1>
+    <div class="data-box">
+        <strong>Latitude:</strong> <span id="lat">Fetching...</span>° | 
+        <strong>Longitude:</strong> <span id="lon">Fetching...</span>°
+    </div>
     <div id="issMap"></div>
 
     <script>
-        // 1. Initialize the Map
+        // 1. Initialize the map
         const map = L.map('issMap').setView([0, 0], 2);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-        const marker = L.marker([0, 0]).addTo(map);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
 
-        // 2. Function to talk to the API
-        async function moveISS() {
-            const response = await fetch('http://api.open-notify.org/iss-now.json');
-            const data = await response.json();
-            const { latitude, longitude } = data.iss_position;
+        // Custom icon for the ISS
+        const issIcon = L.icon({
+            iconUrl: 'https://upload.wikimedia.org/wikipedia/commons/d/d0/International_Space_Station.svg',
+            iconSize: [50, 30],
+            iconAnchor: [25, 15]
+        });
+        const marker = L.marker([0, 0], {icon: issIcon}).addTo(map);
 
-            // 3. Update the UI and Map
-            marker.setLatLng([latitude, longitude]);
-            map.setView([latitude, longitude], map.getZoom());
-            document.getElementById('lat').textContent = latitude;
-            document.getElementById('lon').textContent = longitude;
+        async function updateISS() {
+            try {
+                // 2. Fetch from the SECURE API
+                const response = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
+                const data = await response.json();
+                
+                // 3. Extract data (Note: this API has lat/lon at the top level)
+                const lat = data.latitude;
+                const lon = data.longitude;
+
+                // 4. Update the Map and Text
+                marker.setLatLng([lat, lon]);
+                map.setView([lat, lon], map.getZoom());
+                document.getElementById('lat').textContent = lat.toFixed(4);
+                document.getElementById('lon').textContent = lon.toFixed(4);
+            } catch (error) {
+                console.error("Error fetching ISS data:", error);
+            }
         }
 
-        // 4. Run the function every 3 seconds
-        setInterval(moveISS, 3000);
-        moveISS(); 
+        // Update every 5 seconds (to respect API limits)
+        setInterval(updateISS, 5000);
+        updateISS();
     </script>
 </body>
 </html>
