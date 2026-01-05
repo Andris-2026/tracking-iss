@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Live ISS Tracker</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        #issMap { height: 400px; width: 100%; border-radius: 10px; }
+        body { font-family: sans-serif; text-align: center; padding: 20px; background: #f4f4f9; }
+    </style>
+</head>
+<body>
+    <h1>Where is the ISS right now?</h1>
+    <p>Latitude: <span id="lat">0</span>° | Longitude: <span id="lon">0</span>°</p>
+    <div id="issMap"></div>
+
+    <script>
+        // 1. Initialize the Map
+        const map = L.map('issMap').setView([0, 0], 2);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        const marker = L.marker([0, 0]).addTo(map);
+
+        // 2. Function to talk to the API
+        async function moveISS() {
+            const response = await fetch('http://api.open-notify.org/iss-now.json');
+            const data = await response.json();
+            const { latitude, longitude } = data.iss_position;
+
+            // 3. Update the UI and Map
+            marker.setLatLng([latitude, longitude]);
+            map.setView([latitude, longitude], map.getZoom());
+            document.getElementById('lat').textContent = latitude;
+            document.getElementById('lon').textContent = longitude;
+        }
+
+        // 4. Run the function every 3 seconds
+        setInterval(moveISS, 3000);
+        moveISS(); 
+    </script>
+</body>
+</html>
